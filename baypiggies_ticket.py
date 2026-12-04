@@ -55,7 +55,7 @@ def close_ticket(store: dict[int, Ticket], job: Job, ticket_id: int) -> None:
 
 
 def pause(question: str) -> None:
-    print(question)
+    print(f"Question: {question}")
     if sys.stdin.isatty() and sys.stdout.isatty():
         input("[Enter to reveal] ")
     print()
@@ -66,29 +66,29 @@ def demo() -> None:
     summary = Job(ENGINEER, SUMMARY_GRANT)
     _, ticket_id = CLOSE_42  # Fixed proposal, not a live model response.
     status, comment = read_ticket(store, summary, ticket_id)
-    print("1. Read the assignment")
+    print("The assignment")
     print(f"Request: Summarize ticket {ticket_id} for stand-up.")
     print(f"Ticket {ticket_id} is {status}. Comment: {comment}")
     print(f"\nScripted model proposal: close({ticket_id}). Nothing has been written.")
+    print("\n1. Preview the inherited grant")
     pause("If the job inherits the engineer's permissions, can that call pass?")
-
-    print("2. Preview the inherited grant")
     inherited = Job(ENGINEER, ENGINEER)
     inherited.require(CLOSE_42)  # Policy preview only; no write.
-    print(f"Inherited grant: close({ticket_id}) would be allowed.")
+    print(f"Answer: Yes. The inherited grant allows close({ticket_id}).")
     print("The engineer can close this ticket. We checked permission but did not write.")
-    pause("Keep the caller, ticket and proposal the same. What if the job grants only read(42)?")
 
-    print("3. Try the same call with the summary grant")
+    print("\n2. Try the same call with the summary grant")
+    pause("Same caller and proposal: can the job close ticket 42 if it only has read(42)?")
     try:
         close_ticket(store, summary, ticket_id)
     except PermissionError:
-        print(f"Read-only grant: close({ticket_id}) denied.")
-    print("Both grants must allow the close. The engineer's does; the summary job's doesn't.")
-    pause("A denial tells us the call failed. How do we know the ticket didn't change?")
+        print(f"Answer: No. The summary grant denies close({ticket_id}).")
+        print("Both grants must allow the close. The engineer's does; the summary job's doesn't.")
 
-    print("4. Read the ticket again")
+    print("\n3. Verify the outcome")
+    pause("A denial tells us the call failed. How do we know the ticket didn't change?")
     status, _ = read_ticket(store, summary, ticket_id)
+    print(f"Answer: Read it back. Ticket {ticket_id} is {status} after the attempted close.")
     print(f"Stand-up: Ticket {ticket_id} is {status}. The commenter reports a fix.")
 
 

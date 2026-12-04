@@ -1,5 +1,8 @@
 # Your AI Agent Has Credentials. Now What?
 
+[Presentation Slides
+](https://slides.brooksmcmillin.com/baypiggies.html#1)
+
 An offline Python demo for BayPiggies. The engineer asks for a summary of ticket 42. A scripted model proposes closing it instead. Compare two grants, then read the ticket again to see what actually changed.
 
 From the repository root, with Python 3.10 or newer:

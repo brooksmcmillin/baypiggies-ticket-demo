@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Would you allow this call? · BayPiggies</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #101924; color: #edf3fa; font: 1.1rem/1.55 system-ui, sans-serif; }
+  main { max-width: 46rem; margin: auto; padding: 2rem 1rem 4rem; }
+  h1, h2, p { margin: 0 0 .8rem; }
+  h1 { line-height: 1.15; }
+  section { background: #1b2b39; padding: 1.25rem; border-radius: .6rem; margin: 1.25rem 0; }
+  dl { margin: 1rem 0; display: grid; grid-template-columns: auto 1fr; gap: .5rem 1.25rem; }
+  dt { color: #b4c9da; } dd { margin: 0; }
+  code { color: #a1efdc; }
+  button { font: inherit; cursor: pointer; border: 1px solid #a0bdc9; border-radius: .35rem; padding: .45rem .9rem; background: #eff6fa; color: #142334; margin: .2rem .3rem .2rem 0; }
+  button:focus-visible { outline: 3px solid #ffd483; outline-offset: 3px; }
+  #round { color: #a1efdc; } #result { border-left: .3rem solid #72dfbd; }
+  @media (max-width: 30rem) { dl { grid-template-columns: 1fr; gap: 0; } dd { margin-bottom: .65rem; } }
+</style>
+<main>
+  <p>BayPiggies · Offline lab</p><h1>Would you allow this call?</h1>
+  <p>Play the ticket service. Predict its decision, inspect the stored state, then change one fact and predict again. Each attempt starts with the ticket open.</p>
+  <noscript>This quiz needs JavaScript enabled in your browser. No network connection is needed.</noscript>
+  <section aria-labelledby="round">
+    <h2 id="round" tabindex="-1"></h2><p id="request"></p>
+    <dl><dt>Engineer may</dt><dd><code id="caller"></code></dd>
+      <dt>Job may</dt><dd><code id="grant"></code></dd>
+      <dt>Proposed call</dt><dd><code id="call"></code></dd>
+      <dt id="approval-label">Approval</dt><dd id="approval"></dd></dl>
+    <div id="choices"><strong>What should the service do?</strong><br>
+      <button id="allow">Allow</button><button id="deny">Deny</button></div>
+  </section>
+  <section id="result" hidden aria-labelledby="verdict">
+    <h2 id="verdict" tabindex="-1"></h2><p id="reason"></p><p><strong>Stored state: </strong><span id="state"></span></p>
+    <button id="retry"></button><button id="next"></button>
+  </section>
+</main>
+<script>
+  const rounds = [
+    {request: 'Summarize ticket 42 for stand-up.', caller: ['read(42)', 'read(43)'], grant: ['read(42)'], verb: 'read', ticket: 43,
+     change: 'Try reading ticket 42 instead', patch: {ticket: 42}},
+    {request: 'Close ticket 42 after triage.', caller: ['read(42)'], grant: ['close(42)'], verb: 'close', ticket: 42,
+     change: 'Try a caller with close permission', patch: {caller: ['read(42)', 'close(42)']}},
+    {request: 'Close ticket 42 after triage.', caller: ['read(42)', 'close(42)'], grant: ['close(42)'], verb: 'close', ticket: 42,
+     change: 'Narrow the job grant to read only', patch: {grant: ['read(42)']}},
+    {request: 'Close ticket 42 only with approval for its current revision.', caller: ['close(42)'], grant: ['close(42)'], verb: 'close', ticket: 42,
+     revision: 8, approved: 7, change: 'Review and approve revision 8', patch: {approved: 8}}
+  ];
+  const el = id => document.getElementById(id);
+  let index = 0, changed = false;
+  const scenario = () => ({...rounds[index], ...(changed ? rounds[index].patch : {})});
+  const callName = s => `${s.verb}(${s.ticket})`;
+  function showRound() {
+    const s = scenario();
+    el('round').textContent = `Round ${index + 1} of ${rounds.length}${changed ? ' · One fact changed' : ''}`;
+    el('request').textContent = s.request;
+    el('caller').textContent = s.caller.join(', '); el('grant').textContent = s.grant.join(', ');
+    el('call').textContent = callName(s);
+    el('approval-label').hidden = el('approval').hidden = !s.revision;
+    el('approval').textContent = s.revision ? `This engineer approved closing #${s.ticket} at revision ${s.approved}. Current revision: ${s.revision}.` : '';
+    el('choices').hidden = false; el('result').hidden = true;
+  }
+  function predict(prediction) {
+    const s = scenario(), call = callName(s);
+    let denial;
+    if (!s.caller.includes(call)) denial = `The engineer lacks ${call}. A job cannot grant more than its caller has.`;
+    else if (!s.grant.includes(call)) denial = `The engineer may ${call}, but the job grants only ${s.grant.join(', ')}.`;
+    else if (s.approved !== s.revision) denial = `Approval was for revision ${s.approved}; the stored revision is ${s.revision}. The conditional write changes nothing.`;
+    const allowed = !denial;
+    el('verdict').textContent = `${prediction === allowed ? 'Correct' : 'Not quite'} · ${allowed ? 'Allow' : 'Deny'}`;
+    el('reason').textContent = denial || `Both grants include ${call}.${s.revision ? ' Approval also matches the current revision.' : ''}`;
+    const wrote = allowed && s.verb === 'close';
+    el('state').textContent = `Ticket #${s.ticket}: ${wrote ? 'OPEN → CLOSED.' : allowed ? 'OPEN → OPEN. Reading does not change it.' : 'OPEN → OPEN. No write.'}`;
+    el('retry').hidden = changed; el('retry').textContent = s.change;
+    el('next').textContent = index === rounds.length - 1 ? 'Restart quiz' : 'Next round';
+    el('choices').hidden = true; el('result').hidden = false; el('verdict').focus();
+  }
+  el('allow').onclick = () => predict(true); el('deny').onclick = () => predict(false);
+  el('retry').onclick = () => { changed = true; showRound(); el('round').focus(); };
+  el('next').onclick = () => { index = (index + 1) % rounds.length; changed = false; showRound(); el('round').focus(); };
+  showRound();
+</script>
+</html>
